@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>CyberSniffer Dashboard</title>
+    <style>
+        body { background: #111; color: #fff; font-family: sans-serif; padding: 20px; }
+        .container { display: flex; gap: 20px; }
+        .feed { flex: 1; border: 1px solid #444; }
+        canvas { width: 100%; }
+        .controls { width: 300px; }
+        button { padding: 10px; margin: 5px; background: #333; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
+        button:hover { background: #555; }
+        #log { height: 200px; overflow-y: scroll; background: #222; padding: 10px; font-size: 12px; margin-top: 10px; }
+    </style>
+</head>
+<body>
+    <h1>CyberSniffer Control</h1>
+    <div class="container">
+        <div class="feed">
+            <canvas id="canvas" width="640" height="480"></canvas>
+            <div id="status">Connecting...</div>
+        </div>
+        <div class="controls">
+            <button onclick="sendCmd('uninstall')">Uninstall App</button>
+            <button onclick="sendCmd('screenshot')">Force Screenshot</button>
+            <div id="log"></div>
+        </div>
+    </div>
+    <script>
+        const socket = new WebSocket("wss://" + location.hostname + "/dashboard");
+        const ctx = document.getElementById('canvas').getContext('2d');
+        const status = document.getElementById('status');
+        const log = document.getElementById('log');
+        
+        socket.onopen = () => { status.innerText = "Connected"; log.innerText += "[OK] Dashboard Connected\n"; };
+        socket.onmessage = (e) => {
+            const m = JSON.parse(e.data);
+            if(m.type === 'video') {
+                const img = new Image();
+                img.src = "data:image/jpeg;base64," + m.data;
+                img.onload = () => ctx.drawImage(img, 0, 0, 640, 480);
+            }
+        };
+        
+        function sendCmd(c) {
+            socket.send(JSON.stringify({type: 'command', cmd: c}));
+            log.innerText += "[CMD] Sent: " + c + "\n";
+        }
+    </script>
+</body>
+</html>
